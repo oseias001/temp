@@ -1,0 +1,219 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Detalhes de {{ scammer.name }} - BlackList{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto pb-12">
+
+    <!-- Moderation Banner -->
+    {% if not scammer.is_approved and user.is_superuser %}
+    <div class="bg-yellow-50 dark:bg-yellow-900/20 border-l-4 border-yellow-400 p-4 mb-8 rounded-r-lg shadow-sm">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl">⏳</span>
+                <div>
+                    <h3 class="text-yellow-800 dark:text-yellow-200 font-bold">Denúncia em Análise</h3>
+                    <p class="text-yellow-700 dark:text-yellow-300 text-sm">Este perfil não está visível publicamente.
+                        Verifique as evidências antes de aprovar.</p>
+                </div>
+            </div>
+            <form action="{% url 'approve_scammer' scammer.pk %}" method="post">
+                {% csrf_token %}
+                <button type="submit"
+                    class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-6 rounded-lg transition-colors shadow-sm">
+                    ✅ Aprovar Publicação
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Scammer Header Card -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-8 mb-8 shadow-sm">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+            <div>
+                <div class="flex items-center gap-4 mb-2">
+                    <span class="text-4xl">⚠️</span>
+                    <h1 class="text-3xl font-light text-gray-900 dark:text-gray-100">{{ scammer.name }}</h1>
+                </div>
+                <div class="space-y-1 text-gray-600 dark:text-gray-400">
+                    {% if scammer.phone %}
+                    <p class="flex items-center gap-2">
+                        <span>📱</span>
+                        {% if user.is_superuser %}
+                        <span
+                            class="font-mono bg-red-50 dark:bg-red-900/20 px-2 rounded text-red-700 dark:text-red-300">{{
+                            scammer.phone }}</span>
+                        <span class="text-xs text-gray-400">(Visível para admin)</span>
+                        {% else %}
+                        {{ scammer.masked_phone }}
+                        {% endif %}
+                    </p>
+                    {% endif %}
+                    {% if scammer.cpf %}
+                    <p class="flex items-center gap-2">
+                        <span>📋</span> {{ scammer.cpf }}
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Stats & Validation -->
+            <div class="flex items-center gap-4 md:gap-8">
+                <div class="text-center">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Denúncias</p>
+                    <p class="text-3xl font-light text-red-600 dark:text-red-500">{{ scammer.reports.count }}</p>
+                </div>
+                <div class="w-px h-12 bg-gray-200 dark:bg-gray-700"></div>
+                <div class="text-center">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Vítimas</p>
+                    <div class="flex items-center gap-2">
+                        {% if user.is_authenticated %}
+                        <form action="{% url 'validate_scammer' scammer.pk %}" method="post">
+                            {% csrf_token %}
+                            <button type="submit" class="group flex items-center gap-2 px-4 py-2 rounded-lg border transition-all duration-200 
+                                {% if user_has_validated %}
+                                bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800 dark:text-red-400
+                                {% else %}
+                                border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400
+                                {% endif %}">
+                                <span class="text-xl group-hover:scale-110 transition-transform">👍</span>
+                                <span class="text-lg font-medium">{{ validation_count }}</span>
+                            </button>
+                        </form>
+                        {% else %}
+                        <a href="{% url 'login' %}?next={{ request.path }}"
+                            class="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                            title="Faça login para validar">
+                            <span class="text-xl">👍</span>
+                            <span class="text-lg font-medium">{{ validation_count }}</span>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if user.is_superuser %}
+        <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700 flex gap-4">
+            <a href="{% url 'edit_scammer' scammer.pk %}"
+                class="text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors">Editar
+                Perfil</a>
+            <a href="{% url 'delete_scammer' scammer.pk %}"
+                class="text-sm text-red-500 hover:text-red-700 dark:hover:text-red-300 transition-colors">Excluir
+                Perfil</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Add Report Section -->
+    {% if user.is_authenticated %}
+    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-8 mb-8 shadow-sm">
+        <h3 class="text-lg font-medium text-gray-800 dark:text-gray-100 mb-4">Você também foi vítima?</h3>
+
+        <div
+            class="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-lg text-sm text-blue-800 dark:text-blue-200">
+            <p class="font-bold flex items-center gap-2 mb-1">
+                <span>🚔</span> Importante:
+            </p>
+            <p>Para sua segurança e validade legal, anexe o <strong>Boletim de Ocorrência (B.O.)</strong> ou prints
+                claros que evidenciem o golpe. Denúncias sem provas contundentes podem ser removidas pela moderação.</p>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+
+            <div>
+                <label for="{{ report_form.description.id_for_label }}"
+                    class="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">Seu Relato</label>
+                {{ report_form.description }}
+                {% for error in report_form.description.errors %}
+                <p class="text-red-500 text-xs mt-1">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">Provas
+                    (Imagens/Prints/B.O.)</label>
+                <input type="file" name="image" multiple accept="image/*"
+                    class="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-600 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-gray-200 file:text-gray-700 hover:file:bg-gray-300 dark:file:bg-gray-700 dark:file:text-gray-300 transition-colors">
+            </div>
+
+            <div class="flex items-start gap-2 pt-2">
+                <input type="checkbox" id="terms_agree" required
+                    class="mt-1 rounded border-gray-300 dark:border-gray-600 text-red-600 focus:ring-red-500">
+                <label for="terms_agree" class="text-sm text-gray-600 dark:text-gray-400">
+                    Declaro que sou responsável pela veracidade das informações e que tenho provas do ocorrido. Estou
+                    ciente dos <a href="#" class="text-red-600 hover:underline">Termos de Uso</a>.
+                </label>
+            </div>
+
+            <button type="submit"
+                class="bg-red-600 hover:bg-red-700 text-white font-medium py-2.5 px-6 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
+                Publicar Relato
+            </button>
+        </form>
+    </div>
+    {% else %}
+    <div
+        class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-6 mb-8 text-center">
+        <p class="text-blue-800 dark:text-blue-300 mb-2">Foi vítima deste golpista?</p>
+        <a href="{% url 'login' %}?next={{ request.path }}"
+            class="text-blue-600 dark:text-blue-400 font-medium hover:underline">Faça login</a> para adicionar seu
+        relato e alertar a comunidade.
+    </div>
+    {% endif %}
+
+    <!-- Reports History -->
+    <h2 class="text-xl font-medium text-gray-800 dark:text-gray-100 mb-6">Relatos da Comunidade</h2>
+
+    <div class="space-y-6">
+        {% for report in reports %}
+        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm">
+            <div class="flex justify-between items-start mb-4">
+                <div class="flex items-center gap-3">
+                    <div
+                        class="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-lg">
+                        👤
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900 dark:text-gray-100">{{ report.author.username }}</p>
+                        <p class="text-xs text-gray-500">{{ report.created_at|date:"d \d\e F \d\e Y" }}</p>
+                    </div>
+                </div>
+                {% if user.is_superuser %}
+                <a href="{% url 'delete_report' report.pk %}"
+                    class="text-gray-400 hover:text-red-500 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                        </path>
+                    </svg>
+                </a>
+                {% endif %}
+            </div>
+
+            <div class="prose dark:prose-invert max-w-none mb-6">
+                <p class="text-gray-700 dark:text-gray-300 leading-relaxed">{{ report.description|linebreaksbr }}</p>
+            </div>
+
+            {% if report.evidences.all %}
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                {% for evidence in report.evidences.all %}
+                <a href="{{ evidence.image.url }}" target="_blank"
+                    class="block rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 hover:opacity-90 transition-opacity">
+                    <img src="{{ evidence.image.url }}" alt="Evidência" class="w-full h-32 object-cover">
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% empty %}
+        <div
+            class="text-center py-12 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-dashed border-gray-300 dark:border-gray-700">
+            <p class="text-gray-500 dark:text-gray-400">Ainda não há relatos adicionais sobre este golpista.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

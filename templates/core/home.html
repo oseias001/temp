@@ -1,0 +1,170 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Página Inicial - BlackList{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="max-w-6xl mx-auto mb-12">
+    <div class="text-center mb-12">
+        <h1 class="text-4xl md:text-5xl font-light text-gray-800 dark:text-gray-100 mb-4">
+            Proteja-se de <span class="text-red-600 dark:text-red-500">Golpistas</span>
+        </h1>
+        <p class="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+            Uma comunidade dedicada a identificar e alertar sobre golpistas. Consulte, denuncie e ajude a proteger
+            outras pessoas.
+        </p>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 text-center">
+            <div class="text-3xl mb-2">🛡️</div>
+            <div class="text-2xl font-light text-red-600 dark:text-red-500 mb-1">{{ scammers|length }}</div>
+            <div class="text-sm text-gray-600 dark:text-gray-400">Golpistas Identificados</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 text-center">
+            <div class="text-3xl mb-2">👥</div>
+            <div class="text-2xl font-light text-red-600 dark:text-red-500 mb-1">Comunidade</div>
+            <div class="text-sm text-gray-600 dark:text-gray-400">Proteção Coletiva</div>
+        </div>
+        <div onclick="document.getElementById('search-input').focus(); document.getElementById('search-input').scrollIntoView({behavior: 'smooth', block: 'center'});"
+            class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 text-center">
+            <div class="text-3xl mb-2">⚡</div>
+            <div class="text-2xl font-light text-red-600 dark:text-red-500 mb-1">Rápido</div>
+            <div class="text-sm text-gray-600 dark:text-gray-400">Consulta Instantânea</div>
+        </div>
+    </div>
+</div>
+
+<!-- Search Section -->
+<div class="max-w-4xl mx-auto mb-12">
+    <div class="bg-white dark:bg-gray-800 p-8 rounded-xl border border-gray-200 dark:border-gray-700">
+        <h2 class="text-xl font-medium text-gray-800 dark:text-gray-100 mb-6 text-center">
+            🔍 Consultar Golpista
+        </h2>
+        <form method="get" action="{% url 'home' %}#results">
+            <div class="flex flex-col md:flex-row gap-3">
+                <input type="text" name="q" value="{{ query }}" id="search-input"
+                    class="flex-1 px-4 py-3 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-1 focus:ring-red-500 focus:border-red-500 transition-all placeholder-gray-400 dark:placeholder-gray-500"
+                    placeholder="Digite nome, telefone ou CPF...">
+                <button type="submit"
+                    class="bg-red-600 hover:bg-red-700 text-white font-medium px-8 py-3 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
+                    Buscar
+                </button>
+            </div>
+        </form>
+
+        {% if user.is_authenticated %}
+        <div class="mt-6 text-center">
+            <a href="{% url 'add_report' %}"
+                class="inline-flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 font-medium transition-colors text-sm">
+                <span>➕</span> Adicionar Nova Denúncia
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Results Section -->
+<div class="max-w-6xl mx-auto" id="results">
+    <h2 class="text-xl font-medium text-gray-800 dark:text-gray-100 mb-6">
+        {% if query %}
+        Resultados da Busca
+        {% else %}
+        Denúncias Recentes
+        {% endif %}
+    </h2>
+
+    {% if scammers %}
+    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="border-b border-gray-200 dark:border-gray-700">
+                        <th class="px-6 py-4 text-left text-sm font-medium text-gray-600 dark:text-gray-400">
+                            Nome
+                        </th>
+                        <th class="px-6 py-4 text-left text-sm font-medium text-gray-600 dark:text-gray-400">
+                            Contato
+                        </th>
+                        <th class="px-6 py-4 text-left text-sm font-medium text-gray-600 dark:text-gray-400">
+                            Ações
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                    {% for scammer in scammers %}
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                {% if not scammer.is_approved %}
+                                <span
+                                    class="bg-yellow-100 text-yellow-800 text-xs px-2 py-0.5 rounded border border-yellow-200"
+                                    title="Em Análise">⏳ Análise</span>
+                                {% else %}
+                                <span class="text-xl">⚠️</span>
+                                {% endif %}
+                                <span class="font-medium text-gray-800 dark:text-gray-100">{{ scammer.name }}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex flex-col gap-1 text-sm text-gray-600 dark:text-gray-400">
+                                {% if scammer.phone %}
+                                <span class="flex items-center gap-2">
+                                    <span>📱</span>
+                                    {% if user.is_superuser %}
+                                    {{ scammer.phone }}
+                                    {% else %}
+                                    {{ scammer.masked_phone }}
+                                    {% endif %}
+                                </span>
+                                {% endif %}
+                                {% if scammer.cpf %}
+                                <span class="flex items-center gap-2">
+                                    <span>📋</span> {{ scammer.cpf }}
+                                </span>
+                                {% endif %}
+                                {% if not scammer.phone and not scammer.cpf %}
+                                <span class="text-gray-400 dark:text-gray-500">Sem informações</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <a href="{% url 'report_detail' scammer.pk %}"
+                                class="inline-flex items-center gap-2 text-red-600 dark:text-red-500 hover:text-red-700 dark:hover:text-red-400 font-medium text-sm transition-colors">
+                                Ver detalhes
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                        d="M9 5l7 7-7 7">
+                                    </path>
+                                </svg>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-12 text-center">
+        <div class="text-5xl mb-4">🔍</div>
+        <p class="text-lg text-gray-600 dark:text-gray-400 mb-2">
+            {% if query %}
+            Nenhum resultado encontrado para "{{ query }}"
+            {% else %}
+            Nenhuma denúncia cadastrada ainda
+            {% endif %}
+        </p>
+        <p class="text-sm text-gray-500 dark:text-gray-500">
+            {% if not user.is_authenticated %}
+            <a href="{% url 'login' %}"
+                class="text-red-600 dark:text-red-500 hover:text-red-700 dark:hover:text-red-400 font-medium">Faça
+                login</a> para
+            adicionar denúncias
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

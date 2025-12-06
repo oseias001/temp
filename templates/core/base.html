@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BlackList de Golpistas{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <script>
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark')
+        } else {
+            document.documentElement.classList.remove('dark')
+        }
+
+        function toggleTheme() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.theme = 'light';
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.theme = 'dark';
+            }
+        }
+    </script>
+    <style>
+        body,
+        div,
+        nav,
+        a,
+        p,
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        span,
+        input,
+        button {
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+    </style>
+</head>
+
+<body
+    class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-sans antialiased min-h-screen flex flex-col">
+
+    <nav class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 transition-colors duration-300">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="{% url 'home' %}"
+                class="text-2xl font-light text-gray-800 dark:text-gray-100 hover:text-red-600 dark:hover:text-red-400 transition-colors">
+                <span class="text-red-600 dark:text-red-500">Black</span>List
+            </a>
+            <div class="flex items-center space-x-6">
+                <button onclick="toggleTheme()"
+                    class="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-all">
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z">
+                        </path>
+                    </svg>
+                    <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z">
+                        </path>
+                    </svg>
+                </button>
+
+                {% if user.is_authenticated %}
+                <span class="text-gray-600 dark:text-gray-400 hidden md:inline text-sm">Olá, {{user.username}}</span>
+                <a href="{% url 'add_report' %}"
+                    class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-5 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md text-sm">Nova
+                    Denúncia</a>
+                {% if user.is_superuser %}
+                <a href="{% url 'moderation_dashboard' %}"
+                    class="ml-2 text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 font-medium transition-colors text-sm flex items-center gap-1"
+                    title="Painel de Moderação">
+                    Shield 🛡️
+                </a>
+                {% endif %}
+                <form method="post" action="{% url 'logout' %}" class="inline">
+                    {% csrf_token %}
+                    <button type="submit"
+                        class="text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 font-medium transition-colors text-sm">Sair</button>
+                </form>
+                {% else %}
+                <a href="{% url 'login' %}"
+                    class="text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 font-medium transition-colors text-sm">Login</a>
+                <a href="{% url 'signup' %}"
+                    class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-5 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md text-sm">Cadastre-se</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto mt-8 mb-20 px-6 flex-grow">
+        {% if messages %}
+        {% for message in messages %}
+        <div class="p-4 mb-6 text-sm rounded-lg border
+                    {% if message.tags == 'success' %} bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-800 dark:text-green-400
+                    {% elif message.tags == 'error' %} bg-red-50 border-red-200 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-400
+                    {% else %} bg-blue-50 border-blue-200 text-blue-800 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-400
+                    {% endif %}" role="alert">
+            {{ message }}
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer
+        class="bg-white dark:bg-gray-800 text-center p-8 mt-auto border-t border-gray-200 dark:border-gray-700 transition-colors duration-300">
+        <div class="max-w-4xl mx-auto space-y-2">
+            <p class="text-gray-500 dark:text-gray-400 text-sm">&copy; 2025 BlackList. Todos os direitos reservados.</p>
+            <p class="text-xs text-gray-400 dark:text-gray-500 max-w-2xl mx-auto leading-relaxed">
+                A BlackList é uma plataforma colaborativa destinada à proteção da comunidade. O conteúdo das denúncias é
+                de
+                responsabilidade exclusiva de seus autores. A moderação atua para verificar evidências, mas não garante
+                a
+                veracidade absoluta dos fatos. Calúnia e difamação são crimes. Use com responsabilidade. Em caso de
+                dúvidas ou
+                problemas, entre em contato com o suporte.
+            </p>
+            <p class="text-xs text-gray-400 dark:text-gray-500 max-w-2xl mx-auto leading-relaxed">
+                masterfor404@protonmail.com
+            </p>
+        </div>
+    </footer>
+
+</body>
+
+</html>
